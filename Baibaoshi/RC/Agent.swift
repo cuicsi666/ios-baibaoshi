@@ -619,3 +619,33 @@ final class Agent {
     func otaCheck() async throws -> OTAStatus { try await send("/api/ota/check", as: OTAStatus.self) }
     func otaApply() async throws -> OTAStatus { try await send("/api/ota/apply", method: "POST", as: OTAStatus.self) }
 }
+
+// MARK: - 通话与摄像头扩展
+
+extension Agent {
+    func callStart() async throws {
+        _ = try await raw("/api/call/start", method: "POST")
+    }
+    func callStop() async throws {
+        _ = try await raw("/api/call/stop", method: "POST")
+    }
+    func callStatus() async throws -> Bool {
+        let data = try await raw("/api/call/status")
+        return data["active"] as? Bool ?? false
+    }
+    func cameraStart(facing: String) async throws {
+        _ = try await raw("/api/camera/start?facing=\(facing)", method: "POST")
+    }
+    func cameraStop() async throws {
+        _ = try await raw("/api/camera/stop", method: "POST")
+    }
+    func cameraSwitch() async throws -> String {
+        let data = try await raw("/api/camera/switch", method: "POST")
+        return data["facing"] as? String ?? "back"
+    }
+    func cameraFrame() async throws -> Data {
+        let req = try makeRequest("/api/camera/stream", timeout: 5)
+        let (data, _) = try await URLSession.shared.data(for: req)
+        return data
+    }
+}
