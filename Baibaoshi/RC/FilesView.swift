@@ -70,7 +70,7 @@ struct FilesView: View {
             }
             .refreshable { await load() }
         }
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .task { await load() }
         .overlay(alignment: .top) { toastView }
         .alert("新建文件夹", isPresented: $showNewFolder) {
@@ -100,7 +100,7 @@ struct FilesView: View {
                         Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: .infinity)
                     }
                 }
-                .background(RCTheme.bg.ignoresSafeArea())
+                .background(LiquidBackground())
             }
         }
     }
@@ -421,7 +421,7 @@ struct TextEditorSheet: View {
                     Text(e).font(.system(size: 11)).foregroundColor(RCTheme.red).padding(6)
                 }
             }
-            .background(RCTheme.bg.ignoresSafeArea())
+            .background(LiquidBackground())
             .navigationTitle((file.name as NSString).lastPathComponent)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -527,7 +527,7 @@ struct MediaPlayerSheet: View {
                 }
             }
         }
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .task { await prepare() }
         .onDisappear { player?.pause() }
     }

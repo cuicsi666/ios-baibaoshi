@@ -103,7 +103,7 @@ struct TerminalView: View {
             quickBar
             inputBar
         }
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .overlay(alignment: .bottom) {
             if let t = toast {
                 Text(t).font(.system(size: 12, weight: .semibold))

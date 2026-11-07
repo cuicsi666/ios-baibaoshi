@@ -35,7 +35,7 @@ struct ScreenView: View {
         }
         .padding(.horizontal, fullscreen ? 0 : 10)
         .padding(.bottom, fullscreen ? 0 : 6)
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .onAppear {
             startStream()
             startAdaptiveMonitor()
@@ -161,41 +161,66 @@ struct ScreenView: View {
     // MARK: 顶栏
 
     private var statusBar: some View {
-        HStack(spacing: 8) {
-            Circle().fill(h264.ready || fastPoller.image != nil ? RCTheme.green : RCTheme.red).frame(width: 8, height: 8)
-            Text(h264.ready ? "H.264" : (fastPoller.image != nil ? "实时" : "连接中…"))
-                .font(.system(size: 11, weight: .semibold)).foregroundColor(RCTheme.sub)
-            if h264.ready {
-                Text(String(format: "%.0f fps", h264.fps))
-                    .font(.system(size: 10, design: .monospaced)).foregroundColor(RCTheme.dim)
-            } else if fastPoller.image != nil {
-                Text(String(format: "%.1f fps · %d KB/s", fastPoller.fps, fastPoller.kbps))
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundColor(fastPoller.kbps > 250 ? RCTheme.orange : RCTheme.dim)
-            }
-            Spacer()
-            Button { Task { rotate() } } label: {
-                Image(systemName: "rotate.right").font(.system(size: 13)).foregroundColor(RCTheme.accent)
-            }
-            Button { withAnimation { fullscreen = true } } label: {
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 13)).foregroundColor(RCTheme.accent)
-            }
-            Button { showQuality = true } label: {
-                HStack(spacing: 3) {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 12))
-                    Text(["流畅", "均衡", "高清"][min(max(app.quality, 0), 2)]).font(.system(size: 11))
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(h264.ready || fastPoller.image != nil ? Color(hex: 0x10B981) : Color(hex: 0xF59E0B))
+                    .frame(width: 7, height: 7)
+                Text(h264.ready ? "H.264" : (fastPoller.image != nil ? "实时" : "连接中…"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Color(hex: 0x334155))
+                if h264.ready {
+                    Text(String(format: "%.0f fps", h264.fps))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(Color(hex: 0x94A3B8))
+                } else if fastPoller.image != nil {
+                    Text(String(format: "%.1f fps · %d KB/s", fastPoller.fps, fastPoller.kbps))
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(Color(hex: 0x94A3B8))
                 }
-                .foregroundColor(RCTheme.accent)
             }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(Capsule().fill(.ultraThinMaterial))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+
+            Spacer()
+
+            Button { Task { rotate() } } label: { glassIcon("rotate.right") }
+                .pressable()
+            Button { withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { fullscreen = true } } label: {
+                glassIcon("arrow.up.left.and.arrow.down.right")
+            }.pressable()
+            Button { showQuality = true } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 11, weight: .semibold))
+                    Text(["流畅", "均衡", "高清"][min(max(app.quality, 0), 2)])
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 8)
+                .background(Capsule().fill(.ultraThinMaterial))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
+                .foregroundColor(Color(hex: 0x2563EB))
+            }
+            .pressable()
         }
-        .padding(.horizontal, 4).padding(.top, 4)
+        .padding(.horizontal, 8).padding(.top, 6)
+        .padding(.bottom, 6)
         .confirmationDialog("画质与编码", isPresented: $showQuality, titleVisibility: .visible) {
             Button("流畅 480p / 6fps（省流）") { app.quality = 0 }
             Button("均衡 720p / 8fps") { app.quality = 1 }
             Button("高清 1080p / 8fps（吃满 5M）") { app.quality = 2 }
             Button(useH264 ? "编码：H.264（实验）✓" : "编码：H.264（实验，省 8 倍流量）") { useH264.toggle() }
             Button("取消", role: .cancel) {}
+        }
+    }
+
+    private func glassIcon(_ name: String) -> some View {
+        ZStack {
+            Circle().fill(.ultraThinMaterial).frame(width: 34, height: 34)
+            Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1).frame(width: 34, height: 34)
+            Image(systemName: name)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(Color(hex: 0x334155))
         }
     }
 
@@ -436,19 +461,9 @@ struct ScreenView: View {
 
     // MARK: 侧边控制按钮
 
+    /// 侧边控制：液态玻璃（与状态栏一致），点击时先绿闪 0.3s 再恢复玻璃质感
     private func sideButton(_ icon: String, _ label: String, action: @escaping () async throws -> Void) -> some View {
-        Button { send(action) } label: {
-            VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 15, weight: .semibold))
-                Text(label).font(.system(size: 8, weight: .medium))
-            }
-            .frame(width: 46, height: 42)
-            .background(Color.black.opacity(0.55))
-            .foregroundColor(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.12), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
+        SideButton(icon: icon, label: label, action: { send(action) })
     }
 
     private var textSheet: some View {
@@ -553,4 +568,54 @@ func fitRect(imageSize: CGSize, in container: CGSize) -> CGRect {
     let w = imageSize.width * scale
     let h = imageSize.height * scale
     return CGRect(x: (container.width - w) / 2, y: (container.height - h) / 2, width: w, height: h)
+}
+
+// MARK: - 液态玻璃侧边按钮（点击绿闪后恢复玻璃）
+
+struct SideButton: View {
+    var icon: String
+    var label: String
+    var action: () -> Void
+
+    @State private var lit = false
+
+    var body: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.6)) { lit = true }
+            // 0.32s 后回到液态玻璃
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
+                withAnimation(.easeOut(duration: 0.28)) { lit = false }
+            }
+            action()
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                Text(label)
+                    .font(.system(size: 8, weight: .medium))
+            }
+            .frame(width: 46, height: 42)
+            .background(
+                Group {
+                    if lit {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(LinearGradient(colors: [Color(hex: 0x34D399), Color(hex: 0x059669)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                    } else {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(.ultraThinMaterial)
+                    }
+                }
+            )
+            .foregroundColor(lit ? .white : Color(hex: 0x334155))
+            .overlay(
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                    .strokeBorder(lit ? Color.white.opacity(0.75) : Color.white.opacity(0.6), lineWidth: 1)
+            )
+            .shadow(color: Color(hex: 0x10B981).opacity(lit ? 0.45 : 0), radius: 10, x: 0, y: 4)
+            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
 }

@@ -54,7 +54,7 @@ struct NotificationsView: View {
             }
             .refreshable { await load() }
         }
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .onAppear { startPolling() }
         .onDisappear { pollTask?.cancel(); pollTask = nil }
         .overlay(alignment: .bottom) {

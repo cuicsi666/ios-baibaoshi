@@ -16,17 +16,41 @@ enum RCTheme {
     static let fill = Color(hex: 0xF0F3F7)
 }
 
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255.0,
+            green: Double((hex >> 8) & 0xFF) / 255.0,
+            blue: Double(hex & 0xFF) / 255.0,
+            opacity: 1.0
+        )
+    }
+}
+
 struct RCCard<Content: View>: View {
     var content: () -> Content
     init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
     var body: some View {
+        // 液态玻璃卡片：材质模糊 + 高光描边 + 柔和双层阴影
         content()
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RCTheme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(RCTheme.line, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.03), radius: 6, x: 0, y: 2)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(colors: [Color.white.opacity(0.8), Color.white.opacity(0.08),
+                                                Color(hex: 0xDFE6F2).opacity(0.6)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 1)
+            )
+            .shadow(color: Color(hex: 0x1D3A6E).opacity(0.06), radius: 14, x: 0, y: 8)
+            .shadow(color: Color.black.opacity(0.025), radius: 3, x: 0, y: 1)
     }
 }
 

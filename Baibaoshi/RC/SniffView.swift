@@ -50,7 +50,7 @@ struct SniffView: View {
                 }
                 .padding(14)
             }
-            .background(RCTheme.bg.ignoresSafeArea())
+            .background(LiquidBackground())
             .navigationTitle("系统级抓包")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

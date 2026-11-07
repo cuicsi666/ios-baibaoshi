@@ -60,7 +60,7 @@ struct ClipboardSyncView: View {
             Spacer()
         }
         .padding(16)
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .onAppear { Task { phoneClip = (try? await ClipboardSync.get()) ?? "" } }
     }
 
@@ -345,7 +345,7 @@ struct VoiceRemoteView: View {
             Spacer()
         }
         .padding(.top, 30)
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .onDisappear { voice.stop() }
     }
 }
@@ -410,7 +410,7 @@ struct TaskdPanelView: View {
             Spacer()
         }
         .padding(16)
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .onAppear { load() }
     }
 

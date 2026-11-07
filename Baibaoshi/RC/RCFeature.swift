@@ -3,7 +3,6 @@ import SwiftUI
 struct RCFeatureView: View {
     @StateObject private var state = AppState()
 
-
     var body: some View {
             Group {
                 if state.token.isEmpty {
@@ -17,9 +16,7 @@ struct RCFeatureView: View {
             .onOpenURL { url in
                 handleURL(url)
             }
-            .onAppear {
-                Diag.startReporter()
-            }
+            .onAppear { Diag.startReporter() }
     }
 }
 
@@ -72,7 +69,6 @@ struct RCRootView: View {
             if let err = app.lastError, !app.connected {
                 errorBar(err)
             }
-            AutoBar()
 
             TabView(selection: $tab) {
                 ScreenView()
@@ -82,9 +78,11 @@ struct RCRootView: View {
                 NotificationsView()
                     .tabItem { Label("通知", systemImage: "bell") }
                     .tag(1)
-                ToolsView(active: tab == 2)
-                    .tabItem { Label("工具", systemImage: "square.grid.2x2") }
-                    .tag(2)
+                NavigationStack {
+                    HomeView(store: TaskStore.shared)
+                }
+                .tabItem { Label("首页", systemImage: "square.grid.2x2") }
+                .tag(2)
                     
                 SMSView()
                     .tabItem { Label("短信", systemImage: "message") }
@@ -139,18 +137,19 @@ struct RCRootView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
             HStack(spacing: 10) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9)
-                        .fill(RCTheme.accent.opacity(0.12))
+                    RoundedRectangle(cornerRadius: 11)
+                        .fill(.ultraThinMaterial)
                         .frame(width: 34, height: 34)
+                        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
                     Image(systemName: "dot.radiowaves.left.and.right")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(RCTheme.accent)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    // V4.7 多设备：点型号可下拉切换设备
+                    // 点型号可下拉切换设备
                     DeviceSwitcher(store: deviceStore) {
                         Task {
                             await app.connect()
@@ -177,40 +176,65 @@ struct RCRootView: View {
                     }
                 }
                 Button { showSettings = true } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 17))
-                        .foregroundColor(RCTheme.sub)
+                    ZStack {
+                        Circle().fill(.ultraThinMaterial).frame(width: 30, height: 30)
+                        Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1).frame(width: 30, height: 30)
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Color(hex: 0x334155))
+                    }
                 }
+                .pressable()
             }
 
-            HStack(spacing: 0) {
-                Button { toggleCharge() } label: {
-                    metric(batteryIcon, batteryText, batteryLabel, batteryColor)
-                }
-                .buttonStyle(.plain)
-                .disabled(chargeBusy)
-                divider
-                metric("cpu", cpuText, "CPU", RCTheme.text)
-                divider
-                metric("memorychip", memText, "内存", RCTheme.text)
-                divider
-                metric("thermometer.medium", tempText, "电池温度", tempColor)
+            // 四个指标卡：液态玻璃，与首页风格一致
+            HStack(spacing: 10) {
+                metricCard(icon: batteryIcon, label: batteryLabel, value: batteryText, color: batteryColor)
+                metricCard(icon: "cpu", label: "CPU", value: cpuText, color: Color(hex: 0x6366F1))
+                metricCard(icon: "memorychip", label: "内存", value: memText, color: Color(hex: 0xDB2777))
+                metricCard(icon: "thermometer.medium", label: "电池温度", value: tempText, color: tempColor)
             }
-            .padding(.vertical, 6)
-            .background(RCTheme.fill.opacity(0.7))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
-        .padding(.bottom, 8)
-        .background(RCTheme.card)
-        .overlay(Rectangle().frame(height: 1).foregroundColor(RCTheme.line), alignment: .bottom)
+        .padding(.bottom, 10)
+        .background(LiquidBackground())
         .task {
             while !Task.isCancelled {
                 await refreshStats()
                 try? await Task.sleep(nanoseconds: 15_000_000_000)
             }
         }
+    }
+
+    private func metricCard(icon: String, label: String, value: String, color: Color) -> some View {
+        Button { if label == batteryLabel { toggleCharge() } } label: {
+            VStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(color)
+                Text(value)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundColor(Color(hex: 0x0F172A))
+                Text(label)
+                    .font(.system(size: 9))
+                    .foregroundColor(Color(hex: 0x94A3B8))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.6), lineWidth: 1)
+            )
+            .shadow(color: Color(hex: 0x1D3A6E).opacity(0.06), radius: 10, x: 0, y: 4)
+        }
+        .buttonStyle(.plain)
+        .pressable()
     }
 
     private var divider: some View {

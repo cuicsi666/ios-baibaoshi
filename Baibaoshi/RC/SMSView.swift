@@ -135,7 +135,7 @@ struct SMSView: View {
             .scrollContentBackground(.hidden)
             .refreshable { await store.refresh() }
         }
-        .background(RCTheme.bg.ignoresSafeArea())
+        .background(LiquidBackground())
         .task {
             await store.refresh()
             store.markAllRead()
@@ -281,7 +281,7 @@ struct SMSView: View {
                 }
                 .padding(16)
             }
-            .background(RCTheme.bg.ignoresSafeArea())
+            .background(LiquidBackground())
             .navigationTitle("短信详情")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
