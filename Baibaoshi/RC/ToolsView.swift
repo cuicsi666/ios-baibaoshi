@@ -77,8 +77,6 @@ struct ToolsView: View {
         }
         .sheet(isPresented: $showSniff) { SniffView().environmentObject(app) }
         .sheet(isPresented: $showClipboard) { NavigationView { ClipboardSyncView().navigationTitle("剪贴板同步").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("关闭") { showClipboard = false } } } }.preferredColorScheme(.light) }
-        .sheet(isPresented: $showCall) { CallView() }
-        .sheet(isPresented: $showCamera) { CameraView() }
         .sheet(isPresented: $showVoice) { NavigationView { VoiceRemoteView().navigationTitle("语音遥控").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("关闭") { showVoice = false } } } }.preferredColorScheme(.light) }
         .sheet(isPresented: $showTaskd) { NavigationView { TaskdPanelView().navigationTitle("自动化任务").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("关闭") { showTaskd = false } } } }.preferredColorScheme(.light) }
         .sheet(isPresented: $showMacros) { MacrosView() }
@@ -127,8 +125,6 @@ struct ToolsView: View {
 
     @State private var showClipboard = false
     @State private var showVoice = false
-    @State private var showCall = false
-    @State private var showCamera = false
     @State private var showTaskd = false
 
     private var newFeaturesCard: some View {
@@ -138,8 +134,6 @@ struct ToolsView: View {
                 HStack(spacing: 10) {
                     featBtn("剪贴板同步", "doc.on.clipboard") { showClipboard = true }
                     featBtn("语音遥控", "mic.fill") { showVoice = true }
-                    featBtn("一键通话", "phone.fill") { showCall = true }
-                    featBtn("远程摄像头", "camera.fill") { showCamera = true }
                     featBtn("任务面板", "timer") { showTaskd = true }
                 }
             }

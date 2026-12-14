@@ -61,14 +61,52 @@ final class BatteryMonitor: ObservableObject {
         NotificationCenter.default.addObserver(self, selector: #selector(battChanged),
                                                name: UIDevice.batteryStateDidChangeNotification, object: nil)
 
-        // 轮询双保险（保活下后台 Timer 持续跑；前台 10s / 后台 30s）
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-            self?.refresh()
-        }
+        // 通知驱动为主（batteryLevelDidChange 是系统级、零开销），轮询仅作兜底
+        // 前台 60 秒一次足够（iOS 电量本身只有 1% 精度），后台停掉省电
+        restartPolling()
+        NotificationCenter.default.addObserver(self, selector: #selector(appBackground),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(appForeground),
+                                               name: UIApplication.willEnterForegroundNotification, object: nil)
         refresh(initial: true)
     }
 
     @objc private func battChanged() { refresh() }
+
+    /// 严重电量变化（系统级）—— 比自己轮询省电得多
+    private func restartPolling() {
+        timer?.invalidate()
+        guard UIApplication.shared.applicationState != .background else { timer = nil; return }
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            self?.refresh()
+        }
+        timer?.tolerance = 15   // 允许系统延后，进一步省电
+    }
+
+    @objc private func appBackground() {
+        timer?.invalidate(); timer = nil
+        scheduleFullNoticeFallback()
+    }
+
+    @objc private func appForeground() {
+        restartPolling()
+        NotificationManager.shared.cancelAllChargeSchedule(prefix: "charge-eta-")
+        refresh()
+    }
+
+    /// 后台兜底：按当前速率估算到达目标电量的时间，排一条定时静默通知
+    private func scheduleFullNoticeFallback() {
+        guard keepAliveEnabled, notifyEnabled, isPlugged, let est = estimate else { return }
+        guard level >= 0, level < targetLevel else { return }
+        // 直接用估算剩余分钟数
+        let secs = est.minutesLeft * 60
+        guard secs > 60 else { return }
+        NotificationManager.shared.schedule(
+            title: "🔋 预计已充至 \(targetLevel)%",
+            body: "充电开始时估算，实际以手机电量为准",
+            id: "charge-eta-fallback",
+            after: secs)
+    }
 
     // MARK: 状态机
 

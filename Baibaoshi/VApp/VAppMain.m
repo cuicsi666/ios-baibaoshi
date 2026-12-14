@@ -2126,7 +2126,7 @@ static void PlayConfirmSound(void) {
     }
 }
 
-// 停止刷新定时器（后台）
+// 停止刷新定时器（后台）—— 所有定时器全部停掉，避免后台持续网络请求耗电
 - (void)stopRefreshTimers {
     [self.refreshTimer invalidate];
     self.refreshTimer = nil;
@@ -2616,6 +2616,8 @@ static NSString *WrtSSHExec(NSString *host, int port, NSString *user, NSString *
 @property (nonatomic, strong) UIView *deviceBox;
 @property (nonatomic, strong) UILabel *devCountLabel;   // 设备数量
 @property (nonatomic, strong) NSTimer *refreshTimer;
+@property (nonatomic, strong) NSTimer *speedTimer;
+@property (nonatomic, strong) NSTimer *healthTimer;
 @property (nonatomic) BOOL refreshing;
 @property (nonatomic) BOOL connected;
 @property (nonatomic, strong) UILabel *statusDot;
@@ -3292,6 +3294,11 @@ static NSString *WrtSSHExec(NSString *host, int port, NSString *user, NSString *
 
 - (void)applicationDidEnterBackground {
     [self stopRefreshTimers];
+    // OpenWrt：网速仪表 + 刷新定时器全部停掉
+    [self.speedTimer invalidate]; self.speedTimer = nil;
+    [self.refreshTimer invalidate]; self.refreshTimer = nil;
+    [self.healthTimer invalidate]; self.healthTimer = nil;
+    if (self.keepAlivePlayer) { [self.keepAlivePlayer pause]; }
 }
 @end
 
